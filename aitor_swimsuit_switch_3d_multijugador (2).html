@@ -1,0 +1,696 @@
+<!-- ... existing code ... -->
+    <!-- HUD Superior -->
+    <div class="absolute top-3 left-3 right-3 flex flex-wrap justify-between items-start gap-2 pointer-events-none z-20">
+        <div class="flex flex-wrap gap-2 items-center">
+            <!-- Contador de capturados -->
+            <div class="bg-slate-900/85 backdrop-blur-md border-2 border-cyan-400 rounded-2xl px-3 py-2 text-white shadow-xl flex items-center gap-2.5">
+                <span class="text-2xl">🩳</span>
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold">Capturados</div>
+                    <div id="score-display" class="text-xl md:text-2xl font-bold leading-none">0 <span class="text-sm text-slate-400">/ 12</span></div>
+                </div>
+            </div>
+
+            <!-- Indicador de Sala Multijugador -->
+            <div id="mp-hud" class="hidden bg-slate-900/85 backdrop-blur-md border-2 border-amber-400 rounded-2xl px-3 py-1.5 text-white shadow-xl pointer-events-auto flex items-center gap-2">
+                <div>
+                    <div class="text-[9px] uppercase tracking-wider text-amber-300 font-bold">Sala</div>
+                    <div class="flex items-center gap-1.5">
+                        <span id="hud-room-code" class="font-mono font-bold text-xs text-white">----</span>
+                        <button id="btn-copy-code" class="bg-amber-400 hover:bg-amber-300 text-slate-900 text-[10px] font-bold px-1.5 py-0.5 rounded cursor-pointer">Copiar</button>
+                    </div>
+                </div>
+                <div class="border-l border-slate-700 pl-2 text-xs">
+                    <span class="text-emerald-400 font-bold" id="hud-player-count">1</span> 👥
+                </div>
+            </div>
+        </div>
+
+        <!-- Dinero arriba a la derecha + Botones de acción -->
+        <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+            <!-- Dinero del jugador -->
+            <div class="bg-slate-900/90 backdrop-blur-md border-2 border-emerald-400 rounded-xl px-3 py-1.5 text-white shadow-xl flex items-center gap-1.5">
+                <span class="text-lg">💰</span>
+                <div>
+                    <div class="text-[9px] uppercase tracking-wider text-emerald-300 font-bold leading-none">Dinero</div>
+                    <div id="money-display" class="text-base md:text-lg font-bold text-emerald-400 leading-tight">$50</div>
+                </div>
+            </div>
+
+            <!-- Botón Shop de Armas -->
+            <button id="btn-open-shop" class="bg-purple-600 hover:bg-purple-500 text-white border-2 border-purple-300 rounded-xl px-3 py-2 shadow-lg transition cursor-pointer flex items-center gap-1 font-bold text-xs md:text-sm">
+                <span>🔫</span> Shop
+            </button>
+
+            <button id="btn-fullscreen" class="bg-slate-900/85 hover:bg-slate-800 text-white border-2 border-cyan-400 rounded-xl px-2.5 py-2 shadow-lg transition cursor-pointer flex items-center gap-1 font-bold text-xs" title="Alternar Pantalla Completa">
+                <span id="fullscreen-icon">⛶</span> <span id="fullscreen-text" class="hidden md:inline">Pantalla Completa</span>
+            </button>
+            <button id="btn-sound" class="bg-slate-900/85 hover:bg-slate-800 text-white border-2 border-slate-600 rounded-xl p-2 shadow-lg transition cursor-pointer" title="Activar/Silenciar Sonido">
+                🔊
+            </button>
+            <button id="btn-reset" class="btn-cartoon text-slate-900 font-bold px-2.5 py-1.5 rounded-xl text-xs cursor-pointer flex items-center gap-1">
+                <span>🔄</span> Reiniciar
+            </button>
+        </div>
+    </div>
+
+    <!-- Prompt contextual al acercarse al Estante Vendedor -->
+    <div id="vendor-prompt" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-25 pointer-events-auto">
+        <button id="btn-sell-vendor" class="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white border-3 border-white font-bold px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 text-sm md:text-base animate-bounce cursor-pointer">
+            <span>🏪 Vendedor:</span> <span id="vendor-sell-value">Vender Todo (+$0)</span>
+        </button>
+    </div>
+
+    <!-- Hotbar Inferior (6 Ranuras: Armas y Personajes Capturados) -->
+    <div id="hotbar-container" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-25 flex items-center gap-1.5 bg-slate-950/85 backdrop-blur-md p-1.5 rounded-2xl border-2 border-slate-600 shadow-2xl pointer-events-auto">
+        <!-- Se rellena dinámicamente por JS -->
+    </div>
+
+    <!-- Modal Shop de Armas -->
+    <div id="shop-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center z-40 p-4 overflow-y-auto">
+        <div class="bg-slate-900 border-4 border-purple-400 rounded-3xl max-w-lg w-full p-5 text-white shadow-2xl my-auto">
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-3xl">🔫</span>
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-bold text-purple-300 leading-none">Shop de Armas</h2>
+                        <span class="text-xs text-slate-400">Dispara para aturdir y capturar más rápido</span>
+                    </div>
+                </div>
+                <button id="btn-close-shop" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-1.5 rounded-xl border border-slate-600 cursor-pointer">✕</button>
+            </div>
+            <div id="shop-items-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+                <!-- Items generados por JS -->
+            </div>
+            <div class="text-[11px] text-slate-400 text-center">
+                Equipa un arma en tu <strong>Hotbar</strong> (teclas 1-6 o clic) y dispara antes de mantener pulsado para capturar.
+            </div>
+        </div>
+    </div>
+
+    <!-- Mensaje flotante de feedback -->
+    <div id="combo-msg" class="absolute top-24 left-1/2 -translate-x-1/2 pointer-events-none z-20 text-2xl md:text-4xl font-bold text-cyan-300 drop-shadow-[0_3px_3px_rgba(0,0,0,0.9)] opacity-0 transition-opacity duration-300 text-center">
+        ¡CAPTURADO!
+    </div>
+<!-- ... existing code ... -->
+            <!-- Pantalla de Victoria -->
+    <div id="win-overlay" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-md flex items-center justify-center z-30 p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-8 text-center shadow-2xl border-4 border-cyan-400">
+            <div class="text-6xl mb-3">🏆🩳</div>
+            <h2 class="text-3xl font-bold text-slate-800 mb-2">¡Todos Capturados!</h2>
+            <p class="text-slate-600 mb-6">Has cambiado los pantalones y capturado a los 12 personajes del mapa. ¡Ve al Vendedor o juega otra ronda!</p>
+            <button id="btn-play-again" class="btn-cartoon w-full py-4 rounded-2xl text-xl font-bold text-slate-900 cursor-pointer">
+                Siguiente Ronda
+            </button>
+        </div>
+    </div>
+<!-- ... existing code ... -->
+/**
+ * ============================================================================
+ * CONFIGURACIÓN DE RAREZAS (CADA RAREZA X5 DE DINERO)
+ * ============================================================================
+ */
+const RARITIES = [
+    { id: 'comun', name: 'COMÚN', value: 10, color: '#94a3b8', bg: 'bg-slate-600', border: 'border-slate-300', glow: 'rgba(148, 163, 184, 0.65)', tint: '#38bdf8' },
+    { id: 'poco_comun', name: 'POCO COMÚN', value: 50, color: '#22c55e', bg: 'bg-emerald-600', border: 'border-emerald-300', glow: 'rgba(34, 197, 94, 0.75)', tint: '#4ade80' },
+    { id: 'epico', name: 'ÉPICO', value: 250, color: '#a855f7', bg: 'bg-purple-600', border: 'border-purple-300', glow: 'rgba(168, 85, 247, 0.8)', tint: '#c084fc' },
+    { id: 'legendario', name: 'LEGENDARIO', value: 1250, color: '#eab308', bg: 'bg-amber-500', border: 'border-yellow-200', glow: 'rgba(234, 179, 8, 0.85)', tint: '#facc15' },
+    { id: 'mitico', name: 'MÍTICO', value: 6250, color: '#ef4444', bg: 'bg-rose-600', border: 'border-rose-300', glow: 'rgba(239, 68, 68, 0.9)', tint: '#fb7185' },
+    { id: 'exotico', name: 'EXÓTICO', value: 31250, color: '#00f5d4', bg: 'bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-yellow-400', border: 'border-white', glow: 'exotic', tint: '#ff007f' }
+];
+
+const NPC_NAMES = ['Waza', 'Aitor', 'Amjad', 'Hugo', 'Mark', 'MarcP', 'Neiuzann'];
+
+function getRandomNPCName() {
+    return NPC_NAMES[Math.floor(Math.random() * NPC_NAMES.length)];
+}
+
+/**
+ * ============================================================================
+ * CATÁLOGO DE ARMAS (SHOP) Y SISTEMA DE HOTBAR + DINERO
+ * ============================================================================
+ */
+const WEAPONS_CATALOG = [
+    { id: 'water_pistol', name: 'Pistola de Agua', icon: '🔫', price: 50, speedMult: 1.35, color: 0x38bdf8, desc: 'Aturde al objetivo y acelera captura x1.35' },
+    { id: 'pie_launcher', name: 'Lanzatartas', icon: '🥧', price: 250, speedMult: 1.75, color: 0xfacc15, desc: 'Congela al personaje 4s y acelera x1.75' },
+    { id: 'foam_rifle', name: 'Rifle de Espuma', icon: '🫧', price: 1250, speedMult: 2.3, color: 0xa855f7, desc: 'Ráfaga rápida que acelera captura x2.3' },
+    { id: 'neon_cannon', name: 'Cañón Láser Neón', icon: '⚡', price: 6000, speedMult: 3.2, color: 0xff007f, desc: 'Captura ultrarrápida x3.2 y máximo alcance' }
+];
+
+let playerMoney = 50; // Dinero por defecto
+const HOTBAR_SIZE = 6;
+const hotbarSlots = new Array(HOTBAR_SIZE).fill(null);
+let activeSlotIndex = 0;
+
+function updateMoneyUI() {
+    const el = document.getElementById('money-display');
+    if (el) el.textContent = `$${playerMoney.toLocaleString('es-ES')}`;
+    renderShopItems();
+}
+
+function addItemToHotbar(item) {
+    const emptyIdx = hotbarSlots.findIndex(s => s === null);
+    if (emptyIdx !== -1) {
+        hotbarSlots[emptyIdx] = item;
+        renderHotbar();
+        return true;
+    }
+    showBannerMessage('⚠️ Hotbar llena (6/6) — ¡Ve al Vendedor para vender!', 'text-amber-400');
+    return false;
+}
+
+function renderHotbar() {
+    const containerEl = document.getElementById('hotbar-container');
+    if (!containerEl) return;
+    containerEl.innerHTML = '';
+
+    for (let i = 0; i < HOTBAR_SIZE; i++) {
+        const slotItem = hotbarSlots[i];
+        const isSelected = i === activeSlotIndex;
+        const btn = document.createElement('button');
+        btn.className = `relative w-12 h-12 md:w-14 md:h-14 rounded-xl border-2 flex flex-col items-center justify-center transition cursor-pointer ${
+            isSelected
+                ? 'border-amber-400 bg-slate-800 scale-105 shadow-[0_0_12px_rgba(251,191,36,0.6)]'
+                : 'border-slate-700 bg-slate-900/90 hover:border-slate-500'
+        }`;
+
+        let inner = `<span class="absolute top-0.5 left-1.5 text-[9px] font-bold text-slate-400">${i + 1}</span>`;
+        if (slotItem) {
+            if (slotItem.type === 'person') {
+                inner += `
+                    <span class="text-lg leading-none">🩳</span>
+                    <span class="text-[9px] font-bold text-white truncate max-w-[46px] mt-0.5">${slotItem.name}</span>
+                    <span class="text-[8px] font-bold px-1 rounded leading-tight text-white" style="background:${slotItem.rarity.color}">$${slotItem.rarity.value}</span>
+                `;
+            } else if (slotItem.type === 'weapon') {
+                inner += `
+                    <span class="text-xl leading-none">${slotItem.icon}</span>
+                    <span class="text-[8px] font-bold text-purple-300 truncate max-w-[46px] mt-0.5">${slotItem.name.split(' ')[0]}</span>
+                `;
+            }
+        } else {
+            inner += `<span class="text-[10px] text-slate-600">Vacío</span>`;
+        }
+
+        btn.innerHTML = inner;
+        btn.addEventListener('click', () => {
+            activeSlotIndex = i;
+            renderHotbar();
+        });
+        containerEl.appendChild(btn);
+    }
+    updateVendorPrompt();
+}
+
+function renderShopItems() {
+    const list = document.getElementById('shop-items-list');
+    if (!list) return;
+    list.innerHTML = WEAPONS_CATALOG.map(w => {
+        const owned = hotbarSlots.some(s => s && s.type === 'weapon' && s.id === w.id);
+        const canAfford = playerMoney >= w.price;
+        return `
+            <div class="bg-slate-800 border-2 ${owned ? 'border-emerald-400' : 'border-slate-700'} rounded-2xl p-3 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-2xl">${w.icon}</span>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${owned ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                            ${owned ? 'En Hotbar' : '$' + w.price.toLocaleString('es-ES')}
+                        </span>
+                    </div>
+                    <div class="font-bold text-sm text-white">${w.name}</div>
+                    <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${w.desc}</p>
+                </div>
+                <button data-weapon-id="${w.id}" class="buy-weapon-btn mt-2.5 w-full py-1.5 rounded-xl font-bold text-xs transition cursor-pointer ${
+                    owned
+                        ? 'bg-emerald-600 text-white'
+                        : canAfford
+                            ? 'bg-purple-500 hover:bg-purple-400 text-white'
+                            : 'bg-slate-700 text-slate-500 cursor-not-allowed'
+                }">
+                    ${owned ? '✓ Comprada' : canAfford ? `Comprar ($${w.price})` : 'Dinero insuficiente'}
+                </button>
+            </div>
+        `;
+    }).join('');
+
+    list.querySelectorAll('.buy-weapon-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const w = WEAPONS_CATALOG.find(item => item.id === btn.dataset.weaponId);
+            if (!w) return;
+            const alreadyOwned = hotbarSlots.some(s => s && s.type === 'weapon' && s.id === w.id);
+            if (alreadyOwned) return;
+            if (playerMoney < w.price) {
+                showBannerMessage('⚠️ No tienes suficiente dinero', 'text-rose-400');
+                return;
+            }
+            const added = addItemToHotbar({ type: 'weapon', ...w });
+            if (added) {
+                playerMoney -= w.price;
+                sfx.playSwitch();
+                updateMoneyUI();
+                showBannerMessage(`🔫 ¡Has comprado ${w.name}!`, 'text-purple-300');
+            }
+        });
+    });
+}
+<!-- ... existing code ... -->
+    // Muros perimetrales
+    const wallMat = new THREE.MeshStandardMaterial({
+        color: mapId === 'neon' ? 0x312e81 : (mapId === 'playa' ? 0x0284c7 : 0x64748b),
+        emissive: mapId === 'neon' ? 0x4f46e5 : 0x000000,
+        emissiveIntensity: mapId === 'neon' ? 0.35 : 0
+    });
+
+    const borders = [
+        { pos: [0, 1, -24], size: [48, 2, 1] },
+        { pos: [0, 1, 24], size: [48, 2, 1] },
+        { pos: [-24, 1, 0], size: [1, 2, 48] },
+        { pos: [24, 1, 0], size: [1, 2, 48] }
+    ];
+    borders.forEach(b => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(...b.size), wallMat);
+        mesh.position.set(...b.pos);
+        mapGroup.add(mesh);
+    });
+
+    // Estante 3D "Vendedor" en el mapa (coordenada fija x: 0, z: 7)
+    buildVendorStand();
+<!-- ... existing code ... -->
+/**
+ * ============================================================================
+ * ESTANTE 3D "VENDEDOR" EN EL MAPA
+ * ============================================================================
+ */
+const VENDOR_POS = new THREE.Vector3(0, 0, 7);
+
+function buildVendorStand() {
+    const standGroup = new THREE.Group();
+    standGroup.position.copy(VENDOR_POS);
+
+    // Mostrador de madera y toldo rayado
+    const counter = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 1.1, 1.3),
+        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 })
+    );
+    counter.position.y = 0.55;
+    counter.castShadow = true;
+    standGroup.add(counter);
+
+    const topTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(3.35, 0.14, 1.45),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24 })
+    );
+    topTrim.position.y = 1.12;
+    standGroup.add(topTrim);
+
+    // Postes y toldo superior
+    const poleGeo = new THREE.CylinderGeometry(0.08, 0.08, 2.7, 8);
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+    const poleL = new THREE.Mesh(poleGeo, poleMat);
+    poleL.position.set(-1.45, 1.35, -0.5);
+    const poleR = new THREE.Mesh(poleGeo, poleMat);
+    poleR.position.set(1.45, 1.35, -0.5);
+    standGroup.add(poleL, poleR);
+
+    const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(3.5, 0.25, 1.7),
+        new THREE.MeshStandardMaterial({ color: 0x10b981 })
+    );
+    roof.position.set(0, 2.75, -0.1);
+    roof.rotation.x = 0.15;
+    standGroup.add(roof);
+
+    // NPC Tendero detrás del mostrador
+    const clerkBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.9, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0x059669 })
+    );
+    clerkBody.position.set(0, 1.35, -0.45);
+    const clerkHead = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.45, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0xfdba74 })
+    );
+    clerkHead.position.set(0, 2.02, -0.45);
+    standGroup.add(clerkBody, clerkHead);
+
+    // Cartel flotante "Vendedor"
+    const sign = createNameSprite('🏪 Vendedor', 'rgba(6, 95, 70, 0.95)', '#34d399');
+    sign.scale.set(2.4, 0.6, 1);
+    sign.position.set(0, 3.35, 0);
+    standGroup.add(sign);
+
+    mapGroup.add(standGroup);
+}
+
+function getCapturedHotbarValue() {
+    return hotbarSlots.reduce((acc, item) => {
+        if (item && item.type === 'person') return acc + item.rarity.value;
+        return acc;
+    }, 0);
+}
+
+function updateVendorPrompt() {
+    const promptEl = document.getElementById('vendor-prompt');
+    const valEl = document.getElementById('vendor-sell-value');
+    if (!promptEl || !valEl) return;
+
+    const dist = camera.position.distanceTo(VENDOR_POS);
+    const totalVal = getCapturedHotbarValue();
+
+    if (dist <= 4.5 && gameStarted) {
+        promptEl.classList.remove('hidden');
+        valEl.textContent = totalVal > 0 ? `Vender Todo (+$${totalVal.toLocaleString('es-ES')})` : 'Sin personas en Hotbar';
+    } else {
+        promptEl.classList.add('hidden');
+    }
+}
+
+function sellHotbarPeople() {
+    let earned = 0;
+    let soldCount = 0;
+    for (let i = 0; i < HOTBAR_SIZE; i++) {
+        const item = hotbarSlots[i];
+        if (item && item.type === 'person') {
+            earned += item.rarity.value;
+            soldCount++;
+            hotbarSlots[i] = null;
+        }
+    }
+    if (soldCount > 0) {
+        playerMoney += earned;
+        sfx.playWin();
+        updateMoneyUI();
+        renderHotbar();
+        showBannerMessage(`💰 ¡Vendiste ${soldCount} por +$${earned.toLocaleString('es-ES')}!`, 'text-emerald-300');
+    } else {
+        showBannerMessage('⚠️ Captura personas primero para venderlas', 'text-amber-300');
+    }
+}
+
+/**
+ * ============================================================================
+ * CREACIÓN DE NPCS CON NOMBRES ALEATORIOS Y BAÑADOR OCULTO
+ * ============================================================================
+ */
+<!-- ... existing code ... -->
+    // Hitbox invisible amplia para facilitar apuntar
+    const hitbox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 2.3, 1.1),
+        new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitbox.position.y = 1.15;
+    hitbox.userData.aitorIndex = index;
+    group.add(hitbox);
+
+    // Nombre aleatorio de la lista solicitada
+    const npcName = getRandomNPCName();
+
+    // Etiqueta flotante
+    const label = createNameSprite(npcName);
+    label.position.set(0, 2.55, 0);
+    group.add(label);
+
+    // Posición inicial en la plaza
+    const angle = (index / TOTAL_AITORS) * Math.PI * 2;
+    const radius = 6 + (index % 3) * 4.2;
+    group.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+
+    scene.add(group);
+
+    return {
+        index,
+        name: npcName,
+        group,
+        hitbox,
+        leftArm,
+        rightArm,
+        leftLegBlack,
+        rightLegBlack,
+        swimsuitGroup,
+        shortsMat,
+        label,
+        switched: false,
+        rarity: null,
+        stunTimer: 0,
+        targetRarity: RARITIES[Math.floor(Math.random() * RARITIES.length)],
+        walkAngle: Math.random() * Math.PI * 2,
+        walkSpeed: 1.4 + Math.random() * 1.1,
+        jumpVel: 0
+    };
+}
+<!-- ... existing code ... -->
+function applySwimsuitSwitch(index, rarityId, broadcast = true) {
+    const aitor = aitors[index];
+    if (!aitor || aitor.switched) return;
+
+    const rarity = RARITIES.find(r => r.id === rarityId) || RARITIES[0];
+    aitor.switched = true;
+    aitor.rarity = rarity;
+
+    // Ocultar pantalones negros y mostrar bañador estampado
+    aitor.leftLegBlack.visible = false;
+    aitor.rightLegBlack.visible = false;
+    aitor.shortsMat.map = swimsuitTextures[rarity.id];
+    aitor.shortsMat.needsUpdate = true;
+    aitor.swimsuitGroup.visible = true;
+
+    // Salto cómico
+    aitor.jumpVel = 5.5;
+
+    // Actualizar etiqueta con nombre y rareza
+    aitor.group.remove(aitor.label);
+    aitor.label = createNameSprite(`${aitor.name} [${rarity.name}]`, 'rgba(15, 23, 42, 0.92)', rarity.color);
+    aitor.label.position.set(0, 2.55, 0);
+    aitor.group.add(aitor.label);
+
+    // Añadir persona capturada al Hotbar si lo capturó el jugador local
+    if (broadcast) {
+        addItemToHotbar({
+            type: 'person',
+            name: aitor.name,
+            rarity: rarity
+        });
+    }
+
+    spawnParticles(aitor.group.position, rarity.color);
+    sfx.playSwitch();
+    showBannerMessage(`¡${aitor.name.toUpperCase()} ${rarity.name} (+$${rarity.value})!`, 'text-amber-300');
+
+    const count = aitors.filter(a => a.switched).length;
+    scoreDisplay.innerHTML = `${count} <span class="text-base text-slate-400">/ ${TOTAL_AITORS}</span>`;
+
+    if (broadcast && typeof mpManager !== 'undefined') {
+        mpManager.broadcastSwitch(index, rarity.id);
+    }
+
+    if (count === TOTAL_AITORS) {
+        setTimeout(() => {
+            sfx.playWin();
+            winOverlay.classList.remove('hidden');
+        }, 700);
+    }
+}
+
+function resetAllAitors() {
+    aitors.forEach(a => {
+        a.switched = false;
+        a.rarity = null;
+        a.stunTimer = 0;
+        a.name = getRandomNPCName();
+        a.targetRarity = RARITIES[Math.floor(Math.random() * RARITIES.length)];
+        a.leftLegBlack.visible = true;
+        a.rightLegBlack.visible = true;
+        a.swimsuitGroup.visible = false;
+
+        a.group.remove(a.label);
+        a.label = createNameSprite(a.name);
+        a.label.position.set(0, 2.55, 0);
+        a.group.add(a.label);
+    });
+    scoreDisplay.innerHTML = `0 <span class="text-base text-slate-400">/ ${TOTAL_AITORS}</span>`;
+    winOverlay.classList.add('hidden');
+}
+
+/**
+ * ============================================================================
+ * SISTEMA DE DISPARO DE ARMAS (PROJECTILES 3D)
+ * ============================================================================
+ */
+const projectiles = [];
+
+function fireEquippedWeapon() {
+    const equipped = hotbarSlots[activeSlotIndex];
+    if (!equipped || equipped.type !== 'weapon') return false;
+
+    sfx.init();
+    sfx.playHoldTick(4);
+
+    const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation).normalize();
+    const projMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 10, 10),
+        new THREE.MeshBasicMaterial({ color: equipped.color })
+    );
+    projMesh.position.copy(camera.position).addScaledVector(dir, 0.8);
+    scene.add(projMesh);
+
+    projectiles.push({
+        mesh: projMesh,
+        vel: dir.multiplyScalar(28),
+        weapon: equipped,
+        life: 1.5
+    });
+    return true;
+}
+
+function updateProjectiles(dt) {
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.life -= dt;
+
+        let hit = false;
+        for (const a of aitors) {
+            if (a.switched) continue;
+            const targetCenter = a.group.position.clone().add(new THREE.Vector3(0, 1.15, 0));
+            if (p.mesh.position.distanceTo(targetCenter) < 0.95) {
+                a.stunTimer = 4.5;
+                a.jumpVel = 3.2;
+                spawnParticles(a.group.position, p.weapon.color);
+                showBannerMessage(`💥 ¡${a.name} aturdido! Mantén clic para capturar (${p.weapon.speedMult}x)`, 'text-purple-300');
+                hit = true;
+                break;
+            }
+        }
+
+        if (hit || p.life <= 0) {
+            scene.remove(p.mesh);
+            projectiles.splice(i, 1);
+        }
+    }
+}
+<!-- ... existing code ... -->
+    // Comprobar si seguimos dentro del límite de distancia
+    const dist = camera.position.distanceTo(holdTargetAitor.group.position);
+    if (dist > MAX_INTERACT_DISTANCE) {
+        showBannerMessage(`⚠️ ¡Te has alejado demasiado de ${holdTargetAitor.name}!`, 'text-rose-400');
+        stopHolding();
+        return;
+    }
+
+    // Multiplicador de velocidad si está aturdido por un arma equipada
+    const equipped = hotbarSlots[activeSlotIndex];
+    const weaponBoost = (holdTargetAitor.stunTimer > 0 && equipped && equipped.type === 'weapon')
+        ? equipped.speedMult
+        : (holdTargetAitor.stunTimer > 0 ? 1.4 : 1.0);
+
+    holdElapsed += dt * weaponBoost;
+    const progress = Math.min(holdElapsed / HOLD_DURATION, 1);
+<!-- ... existing code ... -->
+window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    // Selección rápida de hotbar con teclas 1-6
+    if (e.code.startsWith('Digit')) {
+        const num = parseInt(e.code.replace('Digit', ''), 10);
+        if (num >= 1 && num <= HOTBAR_SIZE) {
+            activeSlotIndex = num - 1;
+            renderHotbar();
+        }
+    }
+    // Tecla E para vender en el Vendedor
+    if (e.code === 'KeyE' && camera.position.distanceTo(VENDOR_POS) <= 4.5) {
+        sellHotbarPeople();
+    }
+});
+window.addEventListener('keyup', e => {
+    keys[e.code] = false;
+});
+
+// Pointer Lock en PC al hacer clic en el canvas (dispara arma si está equipada o mantiene para capturar)
+renderer.domElement.addEventListener('mousedown', e => {
+    if (!gameStarted) return;
+    if (e.button === 0) {
+        if (document.pointerLockElement !== renderer.domElement && window.innerWidth >= 768) {
+            try { renderer.domElement.requestPointerLock(); } catch (err) {}
+        }
+        const target = getAitorUnderPointer(0, 0);
+        const equipped = hotbarSlots[activeSlotIndex];
+        if (equipped && equipped.type === 'weapon') {
+            fireEquippedWeapon();
+        }
+        if (target) {
+            startHolding(0, 0);
+        }
+    }
+});
+<!-- ... existing code ... -->
+// Botones UI principales
+document.getElementById('btn-open-shop').addEventListener('click', () => {
+    if (document.pointerLockElement) {
+        try { document.exitPointerLock(); } catch (e) {}
+    }
+    renderShopItems();
+    document.getElementById('shop-overlay').classList.remove('hidden');
+});
+
+document.getElementById('btn-close-shop').addEventListener('click', () => {
+    document.getElementById('shop-overlay').classList.add('hidden');
+});
+
+document.getElementById('btn-sell-vendor').addEventListener('click', () => {
+    sellHotbarPeople();
+});
+
+document.getElementById('btn-start-host').addEventListener('click', () => {
+<!-- ... existing code ... -->
+        // Límites del escenario
+        camera.position.x = Math.max(-22, Math.min(22, camera.position.x));
+        camera.position.z = Math.max(-22, Math.min(22, camera.position.z));
+
+        // Comprobar cercanía con el Vendedor
+        updateVendorPrompt();
+
+        // Sincronizar posición en multijugador cada 0.1s
+        netSyncTimer += dt;
+        if (netSyncTimer >= 0.1) {
+            netSyncTimer = 0;
+            mpManager.broadcastPos(camera.position, yaw);
+        }
+    }
+
+    // Actualizar proyectiles de armas
+    updateProjectiles(dt);
+
+    // Actualizar barra de 5 segundos y rarezas
+    updateHolding(dt);
+
+    // Animar NPCs
+    aitors.forEach(a => {
+        if (a.stunTimer > 0) {
+            a.stunTimer -= dt;
+        }
+
+        // Paseo suave cuando no están siendo sujetados ni aturdidos
+        if (holdTargetAitor !== a && a.stunTimer <= 0) {
+            a.group.position.x += Math.cos(a.walkAngle) * a.walkSpeed * dt;
+            a.group.position.z += Math.sin(a.walkAngle) * a.walkSpeed * dt;
+            a.group.rotation.y = -a.walkAngle + Math.PI / 2;
+
+            if (Math.abs(a.group.position.x) > 19 || Math.abs(a.group.position.z) > 19 || Math.random() < 0.01) {
+                a.walkAngle += Math.PI * (0.5 + Math.random());
+            }
+
+            // Balanceo de brazos al caminar
+            const swing = Math.sin(now * 0.008 + a.index) * 0.35;
+            a.leftArm.rotation.x = swing;
+            a.rightArm.rotation.x = -swing;
+        }
+<!-- ... existing code ... -->
+window.onload = function () {
+    updateMoneyUI();
+    renderHotbar();
+    buildMap('plaza');
+    animate(performance.now());
+};
+</script>
+</body>
+</html>
